@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zegar do nauki 24H (quiz)</title>
+  <style>
+    :root { --size: 330px; }
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin:0; min-height:100vh;
+      display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(1200px 600px at 20% 10%, #c7f9ff 0%, #b4c7ff 30%, #ffd1e8 60%, #fff 100%);
+    }
+
+    .card{
+      width:min(94vw, 460px);
+      border-radius:22px;
+      padding:16px 16px 14px;
+      box-shadow: 0 18px 45px rgba(0,0,0,.16);
+      background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.78));
+      border: 2px solid rgba(17,24,39,.12);
+      backdrop-filter: blur(6px);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card::before, .card::after{
+      content:"";
+      position:absolute; inset:-80px -60px auto auto;
+      width:240px; height:240px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, rgba(37,99,235,.35), rgba(37,99,235,0));
+      filter: blur(2px);
+      pointer-events:none;
+    }
+    .card::after{
+      inset:auto auto -90px -70px;
+      width:280px; height:280px;
+      background: radial-gradient(circle at 30% 30%, rgba(236,72,153,.30), rgba(236,72,153,0));
+    }
+
+    .top{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap:10px; margin-bottom:10px;
+    }
+
+    .title{
+      font-weight:900; font-size:18px; line-height:1.15; color:#0f172a;
+    }
+    .subtitle{
+      font-size:12.5px; color:#334155; margin-top:3px;
+    }
+
+    .pill{
+      user-select:none;
+      background: rgba(37,99,235,.12);
+      border: 1px solid rgba(37,99,235,.25);
+      color:#0f172a;
+      padding:8px 10px;
+      border-radius:999px;
+      font-weight:800;
+      font-size:12px;
+      display:flex; align-items:center; gap:6px;
+      white-space:nowrap;
+    }
+
+    .wrap{
+      display:flex; flex-direction:column; align-items:center; gap:10px;
+    }
+
+    .clock-wrap{ position:relative; width:var(--size); height:var(--size); }
+    svg{ width:100%; height:100%; display:block; }
+
+    .digital{
+      font-size: 34px;
+      font-weight: 950;
+      letter-spacing: 1px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(37,99,235,.14), rgba(236,72,153,.10));
+      border: 1px solid rgba(17,24,39,.12);
+      color:#0b1220;
+      user-select:none;
+    }
+
+    .controls{
+      display:flex; flex-direction:column; gap:10px; width:100%;
+      margin-top:4px;
+    }
+
+    .row{
+      display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    }
+
+    button{
+      border:0; border-radius:14px; padding:10px 12px;
+      font-weight:900; cursor:pointer;
+      box-shadow: 0 10px 20px rgba(0,0,0,.10);
+    }
+    .primary{ background:#111827; color:white; }
+    .secondary{ background:#e5e7eb; color:#111827; }
+    .blue{ background:#2563eb; color:white; }
+    .pink{ background:#ec4899; color:white; }
+
+    .panel{
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(17,24,39,.10);
+      border-radius:16px;
+      padding:10px 12px;
+      color:#0f172a;
+      font-size:13px;
+      line-height:1.35;
+    }
+
+    /* QUIZ - mocniej widoczny task */
+    .taskBox{
+      margin-top:10px;
+      padding:12px 12px;
+      border-radius:16px;
+      border: 2px solid rgba(37,99,235,.20);
+      background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(236,72,153,.10));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.65);
+      text-align:center;
+    }
+    .taskTitle{
+      font-weight: 1000;
+      font-size: 16px;
+      letter-spacing: .2px;
+      margin-bottom: 6px;
+    }
+    .taskText{
+      font-weight: 1000;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .taskHint{
+      margin-top:6px;
+      font-size: 12.5px;
+      color:#334155;
+      font-weight:800;
+    }
+
+    .quizLine{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center;
+      font-size:14px;
+    }
+    .badge{
+      padding:6px 10px; border-radius:999px;
+      background: rgba(16,185,129,.14);
+      border: 1px solid rgba(16,185,129,.25);
+      font-weight:900;
+    }
+    .badge.warn{
+      background: rgba(245,158,11,.14);
+      border-color: rgba(245,158,11,.25);
+    }
+    .badge.bad{
+      background: rgba(239,68,68,.14);
+      border-color: rgba(239,68,68,.25);
+    }
+
+    /* Podświetlanie cyfr 12/24 */
+    .dim { opacity: .32; filter: grayscale(.15); }
+    .glow { opacity: 1; }
+    .glow text { paint-order: stroke; stroke: rgba(37,99,235,.22); stroke-width: 1.2px; }
+
+    /* Klikalność wskazówek */
+    #minuteHand, #hourHand { cursor: grab; }
+    #minuteHand:active, #hourHand:active { cursor: grabbing; }
+
+    /* ====== MODAL imię ====== */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(15,23,42,.45);
+      display:flex; align-items:center; justify-content:center;
+      padding:16px;
+      z-index:9999;
+    }
+    .modal{
+      width:min(92vw, 420px);
+      background: rgba(255,255,255,.92);
+      border:1px solid rgba(17,24,39,.12);
+      border-radius:18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.28);
+      padding:14px 14px 12px;
+      text-align:center;
+    }
+    .modal h2{ margin:0 0 6px; font-size:18px; }
+    .modal p{ margin:0 0 10px; color:#334155; font-weight:700; font-size:13px; }
+    .modal input{
+      width:100%;
+      border-radius:14px;
+      border:2px solid rgba(37,99,235,.18);
+      padding:12px 12px;
+      font-size:16px;
+      font-weight:900;
+      outline:none;
+      box-sizing:border-box;
+    }
+    .modal .row{ margin-top:10px; }
+
+    /* ====== Fireworks overlay ====== */
+    .fx{
+      position:fixed; inset:0;
+      pointer-events:none;
+      z-index:9998;
+      display:none;
+    }
+    .fx.show{ display:block; }
+    .fx canvas{ position:absolute; inset:0; width:100%; height:100%; }
+    .fx .msg{
+      position:absolute; left:50%; top:18%;
+      transform:translateX(-50%);
+      background: rgba(255,255,255,.78);
+      border: 2px solid rgba(37,99,235,.20);
+      border-radius: 18px;
+      padding: 12px 16px;
+      font-weight: 1000;
+      font-size: 28px;
+      color:#0f172a;
+      box-shadow: 0 16px 40px rgba(0,0,0,.16);
+      text-align:center;
+      max-width: 92vw;
+    }
+    .shake{
+      animation: shake .25s linear 0s 1;
+    }
+    @keyframes shake{
+      0%{ transform:translateX(0); }
+      20%{ transform:translateX(-6px); }
+      40%{ transform:translateX(6px); }
+      60%{ transform:translateX(-4px); }
+      80%{ transform:translateX(4px); }
+      100%{ transform:translateX(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fireworks -->
+  <div class="fx" id="fx">
+    <canvas id="fxCanvas"></canvas>
+    <div class="msg" id="fxMsg">Brawoo!</div>
+  </div>
+
+  <!-- Modal na imię -->
+  <div class="overlay" id="nameOverlay" style="display:none;">
+    <div class="modal">
+      <h2>Hej! Jak masz na imię? 🌺</h2>
+      <p>Wpisz imię, a zapamiętam je na tym telefonie.</p>
+      <input id="nameInput" type="text" maxlength="20" placeholder="np. Ola" autocomplete="name" />
+      <div class="row">
+        <button class="blue" id="saveNameBtn">Start</button>
+        <button class="secondary" id="skipNameBtn">Pomiń</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="top">
+      <div>
+        <div class="title">Zegar 24H + Quiz </div>
+        <div class="subtitle">Przeciągnij wskazówki. Rano podświetla się 1–12, po południu 13–24.</div>
+      </div>
+      <div class="pill" id="modePill">Tryb: Nauka</div>
+    </div>
+
+    <div class="wrap">
+      <div class="clock-wrap" id="wrap">
+        <svg viewBox="0 0 200 200" aria-label="Zegar do nauki">
+          <defs>
+            <radialGradient id="faceGrad" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="rgba(199,249,255,.95)"/>
+              <stop offset="45%" stop-color="rgba(180,199,255,.75)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,.92)"/>
+            </radialGradient>
+            <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(37,99,235,.55)"/>
+              <stop offset="55%" stop-color="rgba(236,72,153,.35)"/>
+              <stop offset="100%" stop-color="rgba(17,24,39,.22)"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Cieńszy ring/contour -->
+          <circle cx="100" cy="100" r="94" fill="none" stroke="url(#rimGrad)" stroke-width="5" opacity="0.9"/>
+          <circle cx="100" cy="100" r="90" fill="url(#faceGrad)" stroke="rgba(17,24,39,.45)" stroke-width="3"/>
+
+          <!-- "uszy kosmity" -->
+          <path d="M40,45 C18,40 14,62 26,76 C36,90 56,80 56,68 C56,56 52,48 40,45 Z"
+                fill="rgba(37,99,235,.16)" stroke="rgba(37,99,235,.28)" stroke-width="2"/>
+          <path d="M160,45 C182,40 186,62 174,76 C164,90 144,80 144,68 C144,56 148,48 160,45 Z"
+                fill="rgba(236,72,153,.14)" stroke="rgba(236,72,153,.24)" stroke-width="2"/>
+
+          <g id="ticks"></g>
+
+          <!-- liczby 1-12 -->
+          <g id="nums12" class="glow" fill="#0f172a" font-size="15" font-weight="950"
+             text-anchor="middle" dominant-baseline="middle"></g>
+
+          <!-- małe liczby 13-24 -->
+          <g id="nums24" class="dim" fill="rgba(15,23,42,.75)" font-size="10.8" font-weight="950"
+             text-anchor="middle" dominant-baseline="middle"></g>
+
+          <!-- wskazówki -->
+          <g id="minuteHand">
+            <line x1="100" y1="100" x2="100" y2="21" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="100" cy="21" r="8" fill="rgba(37,99,235,.14)" stroke="#2563eb" stroke-width="2"/>
+          </g>
+
+          <g id="hourHand">
+            <line x1="100" y1="100" x2="100" y2="46" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="100" cy="46" r="9" fill="rgba(17,24,39,.10)" stroke="#111827" stroke-width="2"/>
+          </g>
+
+          <circle cx="100" cy="100" r="6" fill="#111827"/>
+        </svg>
+      </div>
+
+      <div class="digital" id="digital">00:00</div>
+
+      <div class="controls">
+        <div class="row">
+          <button class="secondary" id="resetBtn">00:00</button>
+          <button class="secondary" id="nowBtn">Ustaw teraz</button>
+          <button class="blue" id="toggleQuizBtn">Włącz quiz</button>
+        </div>
+
+        <div class="panel" id="quizPanel" style="display:none;">
+          <div class="quizLine">
+            <span class="badge warn" id="quizStatus">Quiz: przygotowany</span>
+            <span class="badge" id="score">Punkty: 0</span>
+          </div>
+
+          <div class="taskBox" id="taskBox">
+            <div class="taskTitle" id="taskTitle">ZADANIE</div>
+            <div class="taskText" id="taskText">—</div>
+            <div class="taskHint" id="taskHint">Przeciągnij wskazówki na wynik i kliknij „Sprawdź”.</div>
+          </div>
+
+          <div class="quizLine" style="margin-top:12px;">
+            <button class="pink" id="newTaskBtn">Nowe zadanie</button>
+            <button class="primary" id="checkBtn">Sprawdź</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ====== Imię dziecka (localStorage) ======
+  const NAME_KEY = "clock_kid_name_v1";
+  let kidName = "";
+
+  const nameOverlay = document.getElementById("nameOverlay");
+  const nameInput = document.getElementById("nameInput");
+  const saveNameBtn = document.getElementById("saveNameBtn");
+  const skipNameBtn = document.getElementById("skipNameBtn");
+
+  function sanitizeName(s){
+    return (s || "").trim().replace(/\s+/g," ").slice(0,20);
+  }
+
+  function loadName(){
+    try { kidName = sanitizeName(localStorage.getItem(NAME_KEY) || ""); }
+    catch { kidName = ""; }
+  }
+
+  function saveName(name){
+    kidName = sanitizeName(name);
+    try { localStorage.setItem(NAME_KEY, kidName); } catch {}
+  }
+
+  function maybeAskName(){
+    loadName();
+    if (!kidName){
+      nameOverlay.style.display = "flex";
+      setTimeout(() => nameInput.focus(), 50);
+    }
+  }
+
+  saveNameBtn.addEventListener("click", () => {
+    saveName(nameInput.value);
+    nameOverlay.style.display = "none";
+  });
+  skipNameBtn.addEventListener("click", () => {
+    kidName = "";
+    nameOverlay.style.display = "none";
+  });
+  nameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") saveNameBtn.click();
+  });
+
+  // ====== Fireworks ======
+  const fx = document.getElementById("fx");
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxMsg = document.getElementById("fxMsg");
+  const ctx = fxCanvas.getContext("2d");
+
+  let particles = [];
+  let fxRunning = false;
+  let fxStart = 0;
+  let rafId = 0;
+
+  function resizeFx(){
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    fxCanvas.width = Math.floor(window.innerWidth * dpr);
+    fxCanvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", () => { if (fxRunning) resizeFx(); });
+
+  function spawnBurst(x, y, count){
+    for (let i=0;i<count;i++){
+      const a = Math.random() * Math.PI * 2;
+      const sp = 2 + Math.random() * 6;
+      particles.push({
+        x, y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp,
+        g: 0.08 + Math.random()*0.08,
+        life: 60 + Math.random()*40,
+        r: 2 + Math.random()*3,
+        // losowy kolor bez narzucania palety w CSS
+        col: `hsla(${Math.floor(Math.random()*360)},90%,60%,`
+      });
+    }
+  }
+
+  function showFireworks(text){
+    fxMsg.textContent = text;
+    fx.classList.add("show");
+    resizeFx();
+    particles = [];
+    fxRunning = true;
+    fxStart = performance.now();
+
+    // kilka wystrzałów
+    const w = window.innerWidth, h = window.innerHeight;
+    spawnBurst(w*0.25, h*0.55, 120);
+    spawnBurst(w*0.75, h*0.55, 120);
+    spawnBurst(w*0.50, h*0.35, 140);
+
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tickFx);
+    setTimeout(() => {
+      fxRunning = false;
+      fx.classList.remove("show");
+      ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      particles = [];
+    }, 1500);
+  }
+
+  function tickFx(t){
+    if (!fxRunning) return;
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+
+    for (let i = particles.length - 1; i >= 0; i--){
+      const p = particles[i];
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 1;
+
+      const alpha = Math.max(0, Math.min(1, p.life / 90));
+      ctx.beginPath();
+      ctx.fillStyle = p.col + alpha + ")";
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+
+      if (p.life <= 0) particles.splice(i,1);
+    }
+    rafId = requestAnimationFrame(tickFx);
+  }
+
+  // ======= Zegar / UI =======
+  const wrap = document.getElementById('wrap');
+  const svg = wrap.querySelector('svg');
+  const hourHand = document.getElementById('hourHand');
+  const minuteHand = document.getElementById('minuteHand');
+  const digital = document.getElementById('digital');
+
+  const nums12 = document.getElementById('nums12');
+  const nums24 = document.getElementById('nums24');
+
+  const modePill = document.getElementById('modePill');
+  const quizPanel = document.getElementById('quizPanel');
+  const toggleQuizBtn = document.getElementById('toggleQuizBtn');
+  const quizStatus = document.getElementById('quizStatus');
+  const scoreEl = document.getElementById('score');
+
+  const taskBox = document.getElementById('taskBox');
+  const taskTitle = document.getElementById('taskTitle');
+  const taskText = document.getElementById('taskText');
+  const taskHint = document.getElementById('taskHint');
+  const newTaskBtn = document.getElementById('newTaskBtn');
+  const checkBtn = document.getElementById('checkBtn');
+
+  // ======= Rysowanie tarczy =======
+  const ticks = document.getElementById('ticks');
+
+  for (let i = 0; i < 60; i++) {
+    const a = (i * 6) * Math.PI / 180;
+    const r1 = 86;
+    const r2 = (i % 5 === 0) ? 72 : 80;
+    const x1 = 100 + Math.sin(a) * r1;
+    const y1 = 100 - Math.cos(a) * r1;
+    const x2 = 100 + Math.sin(a) * r2;
+    const y2 = 100 - Math.cos(a) * r2;
+
+    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+    line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+    line.setAttribute("stroke", "#0f172a");
+    line.setAttribute("stroke-width", (i % 5 === 0) ? "3" : "1.5");
+    line.setAttribute("opacity", (i % 5 === 0) ? "0.85" : "0.30");
+    line.setAttribute("stroke-linecap","round");
+    ticks.appendChild(line);
+  }
+
+  for (let h = 1; h <= 12; h++) {
+    const a = (h * 30) * Math.PI / 180;
+    const r = 60;
+    const x = 100 + Math.sin(a) * r;
+    const y = 100 - Math.cos(a) * r;
+    const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.textContent = String(h);
+    t.setAttribute("x", x);
+    t.setAttribute("y", y);
+    nums12.appendChild(t);
+  }
+
+  for (let h = 1; h <= 12; h++) {
+    const val = (h === 12) ? 24 : (h + 12);
+    const a = (h * 30) * Math.PI / 180;
+    const r = 40;
+    const x = 100 + Math.sin(a) * r;
+    const y = 100 - Math.cos(a) * r;
+    const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.textContent = String(val);
+    t.setAttribute("x", x);
+    t.setAttribute("y", y);
+    nums24.appendChild(t);
+  }
+
+  // ======= Stan czasu =======
+  let totalMinutes = 0;
+
+  const pad2 = n => String(n).padStart(2,'0');
+  const format24 = mins => `${pad2(Math.floor(mins/60)%24)}:${pad2(mins%60)}`;
+
+  function updateHighlightByDayPart() {
+    const hh = Math.floor(totalMinutes / 60) % 24;
+    const afternoon = (hh >= 12);
+
+    if (afternoon) {
+      nums24.classList.remove('dim'); nums24.classList.add('glow');
+      nums12.classList.remove('glow'); nums12.classList.add('dim');
+    } else {
+      nums12.classList.remove('dim'); nums12.classList.add('glow');
+      nums24.classList.remove('glow'); nums24.classList.add('dim');
+    }
+  }
+
+  function setDigitalFromTotal() { digital.textContent = format24(totalMinutes); }
+
+  function setHandsFromTotal() {
+    const hh = Math.floor(totalMinutes / 60) % 24;
+    const mm = totalMinutes % 60;
+    const hourAngle = ((hh % 12) * 30) + (mm * 0.5);
+    const minAngle = mm * 6;
+    hourHand.setAttribute("transform", `rotate(${hourAngle} 100 100)`);
+    minuteHand.setAttribute("transform", `rotate(${minAngle} 100 100)`);
+  }
+
+  function setTotalMinutes(newTotal) {
+    totalMinutes = ((newTotal % 1440) + 1440) % 1440;
+    setHandsFromTotal();
+    setDigitalFromTotal();
+    updateHighlightByDayPart();
+  }
+
+  // ======= Drag =======
+  function getPointerPos(evt) {
+    const pt = svg.createSVGPoint();
+    const e = evt.touches ? evt.touches[0] : evt;
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  function angleFromCenter(pos) {
+    const dx = pos.x - 100;
+    const dy = pos.y - 100;
+    let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  let dragging = null;
+  let lastMinuteStep = 0;
+  let lastHourStep = 0;
+
+  function startDrag(which, evt) {
+    evt.preventDefault();
+    dragging = which;
+    wrap.style.touchAction = "none";
+    const deg = angleFromCenter(getPointerPos(evt));
+    if (which === "minute") lastMinuteStep = Math.round(deg / 6) % 60;
+    else lastHourStep = Math.round(deg / 30) % 12;
+  }
+
+  function onMove(evt) {
+    if (!dragging) return;
+    evt.preventDefault();
+    const deg = angleFromCenter(getPointerPos(evt));
+
+    if (dragging === "minute") {
+      const step = Math.round(deg / 6) % 60;
+      let delta = step - lastMinuteStep;
+      if (delta > 30) delta -= 60;
+      if (delta < -30) delta += 60;
+      setTotalMinutes(totalMinutes + delta);
+      lastMinuteStep = step;
+    }
+
+    if (dragging === "hour") {
+      const step = Math.round(deg / 30) % 12;
+      let deltaH = step - lastHourStep;
+      if (deltaH > 6) deltaH -= 12;
+      if (deltaH < -6) deltaH += 12;
+      setTotalMinutes(totalMinutes + deltaH * 60);
+      lastHourStep = step;
+    }
+  }
+
+  function endDrag() { dragging = null; wrap.style.touchAction = ""; }
+
+  minuteHand.addEventListener("mousedown", e => startDrag("minute", e));
+  hourHand.addEventListener("mousedown", e => startDrag("hour", e));
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", endDrag);
+
+  minuteHand.addEventListener("touchstart", e => startDrag("minute", e), { passive:false });
+  hourHand.addEventListener("touchstart", e => startDrag("hour", e), { passive:false });
+  window.addEventListener("touchmove", onMove, { passive:false });
+  window.addEventListener("touchend", endDrag);
+
+  // ======= Przyciski =======
+  document.getElementById('nowBtn').addEventListener('click', () => {
+    const d = new Date();
+    setTotalMinutes(d.getHours() * 60 + d.getMinutes());
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => setTotalMinutes(0));
+
+  // ======= QUIZ =======
+  let quizOn = false;
+  let score = 0;
+  let targetMinutes = null;
+
+  function setStatus(text, kind) {
+    quizStatus.textContent = text;
+    quizStatus.className = "badge " + (kind || "");
+  }
+
+  function updateScore() { scoreEl.textContent = `Punkty: ${score}`; }
+
+  function randomMinuteStep() {
+    const steps = [0,5,10,15,20,25,30,35,40,45,50,55];
+    return steps[Math.floor(Math.random() * steps.length)];
+  }
+  function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+  function newTask() {
+    const r = Math.random();
+    const type = (r < 0.40) ? "SET_TIME" : (r < 0.70 ? "AFTER_HOURS" : "BEFORE_HOURS");
+
+    if (type === "SET_TIME") {
+      const hh = randInt(0,23);
+      const mm = randomMinuteStep();
+      targetMinutes = hh * 60 + mm;
+
+      taskTitle.textContent = "USTAW GODZINĘ";
+      taskText.textContent = `${format24(targetMinutes)}`;
+      taskHint.textContent = `Ustaw wskazówki na ${format24(targetMinutes)} i kliknij „Sprawdź”.`;
+      setStatus("Quiz: ustaw wskazówki", "warn");
+      return;
+    }
+
+    const baseH = randInt(0,23);
+    const deltaH = randInt(1,6);
+    const baseMinutes = baseH * 60; // HH:00
+
+    if (type === "AFTER_HOURS") {
+      targetMinutes = (baseMinutes + deltaH * 60) % 1440;
+      setTotalMinutes(baseMinutes);
+
+      taskTitle.textContent = "GODZINA ZA CHWILĘ";
+      taskText.textContent = `Jest ${pad2(baseH)}:00. Jaka będzie godzina za ${deltaH} godz.?`;
+      taskHint.textContent = `Przestaw wskazówki na wynik i kliknij „Sprawdź”.`;
+      setStatus("Quiz: policz i ustaw", "warn");
+      return;
+    }
+
+    // BEFORE_HOURS
+    targetMinutes = (baseMinutes - deltaH * 60 + 1440) % 1440;
+    setTotalMinutes(baseMinutes);
+
+    taskTitle.textContent = "GODZINA WCZEŚNIEJ";
+    taskText.textContent = `Jest ${pad2(baseH)}:00. Jaka była godzina ${deltaH} godz. temu?`;
+    taskHint.textContent = `Cofnij wskazówki na wynik i kliknij „Sprawdź”.`;
+    setStatus("Quiz: cofnij i ustaw", "warn");
+  }
+
+  function flashTryAgain(){
+    setStatus("Spróbuj jeszcze raz !", "bad");
+    taskBox.classList.remove("shake");
+    void taskBox.offsetWidth; // restart animacji
+    taskBox.classList.add("shake");
+  }
+
+  function checkAnswer() {
+    if (targetMinutes == null) return;
+
+    const diff = Math.abs(totalMinutes - targetMinutes);
+    const minutesOff = Math.min(diff, 1440 - diff);
+
+    if (minutesOff === 0) {
+      score += 1;
+      updateScore();
+
+      const name = kidName ? ` ${kidName}` : "";
+      showFireworks(`Brawoo${name}! 🎆`);
+
+      setStatus("Brawo! ✅", "");
+      // od razu kolejne zadanie
+      newTask();
+      return;
+    }
+
+    flashTryAgain();
+  }
+
+  toggleQuizBtn.addEventListener('click', () => {
+    quizOn = !quizOn;
+    quizPanel.style.display = quizOn ? "block" : "none";
+    modePill.textContent = `Tryb: ${quizOn ? "Quiz" : "Nauka"}`;
+    toggleQuizBtn.textContent = quizOn ? "Wyłącz quiz" : "Włącz quiz";
+
+    if (quizOn) {
+      score = 0;
+      updateScore();
+      newTask();
+    } else {
+      targetMinutes = null;
+    }
+  });
+
+  newTaskBtn.addEventListener('click', () => newTask());
+  checkBtn.addEventListener('click', () => checkAnswer());
+
+  // Start
+  setTotalMinutes(0);
+  maybeAskName();
+})();
+</script>
+</body>
+</html>
